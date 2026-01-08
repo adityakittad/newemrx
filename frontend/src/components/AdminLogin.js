@@ -4,11 +4,15 @@ import axios from 'axios';
 import { X, Lock } from 'lucide-react';
 import { toast } from 'sonner';
 
-// ✅ SINGLE SOURCE OF TRUTH
-const API =
-  (process.env.REACT_APP_BACKEND_URL
-    ? process.env.REACT_APP_BACKEND_URL.replace(/\/$/, '')
-    : 'http://127.0.0.1:8000') + '/api';
+// ✅ SINGLE SOURCE OF TRUTH with timeout
+const API_BASE = process.env.REACT_APP_BACKEND_URL
+  ? process.env.REACT_APP_BACKEND_URL.replace(/\/$/, '')
+  : 'http://localhost:8001';
+
+const API = `${API_BASE}/api`;
+
+// ✅ Configure axios with timeout
+axios.defaults.timeout = 10000; // 10 seconds
 
 export default function AdminLogin({ onClose, onLoginSuccess }) {
   const [credentials, setCredentials] = useState({ email: '', password: '' });
@@ -33,6 +37,7 @@ export default function AdminLogin({ onClose, onLoginSuccess }) {
           headers: {
             'Content-Type': 'application/json',
           },
+          timeout: 10000, // 10 second timeout
         }
       );
 
@@ -42,8 +47,8 @@ export default function AdminLogin({ onClose, onLoginSuccess }) {
         throw new Error('Token missing in response');
       }
 
-      // ✅ CONSISTENT TOKEN KEY
-      localStorage.setItem('rexora_admin_token', token);
+      // ✅ CONSISTENT TOKEN KEY - changed to 'admin_token'
+      localStorage.setItem('admin_token', token);
 
       toast.success('Login successful');
 
@@ -52,10 +57,16 @@ export default function AdminLogin({ onClose, onLoginSuccess }) {
     } catch (error) {
       console.error('Admin login error:', error);
 
-      const message =
-        error.response?.data?.detail ||
-        error.response?.data?.message ||
-        'Invalid credentials';
+      let message = 'Login failed';
+      
+      if (error.code === 'ECONNABORTED') {
+        message = 'Login timeout - server may be cold starting. Please try again.';
+      } else {
+        message =
+          error.response?.data?.detail ||
+          error.response?.data?.message ||
+          'Invalid credentials';
+      }
 
       toast.error(message);
     } finally {
@@ -71,6 +82,7 @@ export default function AdminLogin({ onClose, onLoginSuccess }) {
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={onClose}
+        data-testid="admin-login-overlay"
       >
         <motion.div
           className="glass-card p-8 rounded-lg max-w-md w-full relative"
@@ -78,10 +90,12 @@ export default function AdminLogin({ onClose, onLoginSuccess }) {
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.9, opacity: 0 }}
           onClick={(e) => e.stopPropagation()}
+          data-testid="admin-login-modal"
         >
           <button
             onClick={onClose}
             className="absolute top-4 right-4 text-[#a1a1aa] hover:text-white"
+            data-testid="close-login-button"
           >
             <X className="w-6 h-6" />
           </button>
@@ -91,7 +105,7 @@ export default function AdminLogin({ onClose, onLoginSuccess }) {
             <h2 className="text-2xl font-bold">Admin Login</h2>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-6" data-testid="admin-login-form">
             <div>
               <label className="block text-sm text-[#a1a1aa] mb-2">Email</label>
               <input
@@ -102,6 +116,7 @@ export default function AdminLogin({ onClose, onLoginSuccess }) {
                 }
                 required
                 className="w-full px-4 py-3 bg-[#1a1a1a] border border-[rgba(255,255,255,0.08)] rounded-lg text-white"
+                data-testid="login-email-input"
               />
             </div>
 
@@ -115,13 +130,15 @@ export default function AdminLogin({ onClose, onLoginSuccess }) {
                 }
                 required
                 className="w-full px-4 py-3 bg-[#1a1a1a] border border-[rgba(255,255,255,0.08)] rounded-lg text-white"
+                data-testid="login-password-input"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full btn-primary disabled:opacity-50"
+              className="w-full btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+              data-testid="login-submit-button"
             >
               {loading ? 'Logging in...' : 'Login'}
             </button>
