@@ -8,6 +8,9 @@ import { Toaster } from '../components/ui/sonner';
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
+// ✅ Configure axios with timeout
+axios.defaults.timeout = 10000; // 10 seconds
+
 export default function AdminDashboard({ onLogout }) {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [projects, setProjects] = useState([]);
