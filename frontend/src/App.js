@@ -11,6 +11,9 @@ import AdminLogin from './components/AdminLogin';
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
+// ✅ Configure axios globally with timeout
+axios.defaults.timeout = 10000; // 10 seconds
+
 function AppContent() {
   const navigate = useNavigate();
   const [showAdminLogin, setShowAdminLogin] = useState(false);
